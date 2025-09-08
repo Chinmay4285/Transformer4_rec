@@ -1,0 +1,120 @@
+# Transformer4Rec Model Configuration
+# Optimized for NVIDIA RTX 3060 (12GB VRAM)
+
+model:
+  # Model architecture
+  type: "transformer"  # transformer, gru, lstm
+  embedding_dim: 128   # Embedding dimension (balance between performance and memory)
+  num_heads: 8         # Number of attention heads
+  num_layers: 4        # Number of transformer layers
+  dropout: 0.1         # Dropout probability
+  feedforward_dim: 512 # Feedforward network dimension (4x embedding_dim)
+  
+  # Sequence settings
+  max_sequence_length: 50  # Maximum sequence length (reduced for memory efficiency)
+  min_sequence_length: 5   # Minimum sequence length for training
+  
+  # Advanced settings
+  layer_norm_eps: 1e-12
+  activation: "gelu"       # gelu, relu, swish
+  weight_tying: true       # Tie input and output embeddings
+  causal_masking: true     # Use causal attention mask
+
+training:
+  # Optimization settings
+  learning_rate: 0.001     # Initial learning rate
+  weight_decay: 0.01       # L2 regularization
+  optimizer: "adamw"       # adamw, adam, sgd
+  scheduler: "cosine"      # cosine, linear, constant
+  warmup_steps: 1000       # Learning rate warmup steps
+  
+  # Training dynamics
+  batch_size: 512          # Batch size (optimized for RTX 3060)
+  eval_batch_size: 1024    # Evaluation batch size
+  num_epochs: 10           # Number of training epochs
+  gradient_clip_norm: 1.0  # Gradient clipping threshold
+  
+  # Memory optimizations
+  accumulate_grad_batches: 1    # Gradient accumulation steps
+  precision: 16                 # Mixed precision training (16-bit)
+  dataloader_num_workers: 4     # Number of data loading workers
+  pin_memory: true              # Pin memory for faster GPU transfer
+  
+  # Checkpointing
+  save_strategy: "epoch"        # Save every epoch
+  eval_strategy: "epoch"        # Evaluate every epoch
+  save_total_limit: 3           # Keep only 3 best checkpoints
+  load_best_model_at_end: true  # Load best model after training
+
+evaluation:
+  # Metrics to compute
+  metrics:
+    - "recall@10"
+    - "recall@20" 
+    - "ndcg@10"
+    - "ndcg@20"
+    - "mrr"
+    
+  # Evaluation settings
+  eval_batch_size: 1024
+  eval_accumulation_steps: 1
+  
+data:
+  # Data paths
+  train_path: "data/splits/train.parquet"
+  val_path: "data/splits/val.parquet"
+  test_path: "data/splits/test.parquet"
+  metadata_path: "data/splits/preprocessing_metadata.pkl"
+  
+  # Data loading
+  shuffle_train: true
+  shuffle_eval: false
+
+logging:
+  # Experiment tracking
+  use_wandb: true              # Use Weights & Biases
+  project_name: "transformer4rec-learning"
+  experiment_name: "amazon-electronics-v1"
+  
+  # Local logging
+  logging_dir: "results/logs"
+  save_steps: 500
+  log_level: "info"
+  
+  # What to log
+  log_metrics: true
+  log_model: false             # Don't log model to wandb (large files)
+  log_predictions: false       # Log sample predictions
+
+hardware:
+  # GPU settings
+  device: "auto"               # auto, cuda, cpu
+  gpu_id: 0                    # GPU device ID
+  
+  # Memory management
+  max_memory_gb: 10            # Maximum GPU memory usage
+  empty_cache_steps: 100       # Empty cache every N steps
+  
+  # Performance
+  compile_model: false         # PyTorch 2.0 compilation (experimental)
+  use_amp: true               # Automatic Mixed Precision
+
+# RTX 3060 Specific Optimizations
+rtx3060_optimizations:
+  # Memory-efficient settings
+  batch_size: 512             # Sweet spot for 12GB VRAM
+  max_seq_length: 50          # Reduced from typical 100-200
+  embedding_dim: 128          # Balanced size
+  gradient_checkpointing: true # Trade compute for memory
+  
+  # Performance tunings
+  num_workers: 4              # CPU cores for data loading
+  prefetch_factor: 2          # Prefetch batches
+  persistent_workers: true    # Keep workers alive
+  
+  # If you encounter OOM (Out of Memory):
+  fallback_settings:
+    batch_size: 256           # Reduce batch size
+    max_seq_length: 30        # Reduce sequence length
+    embedding_dim: 64         # Reduce model size
+    num_layers: 2             # Reduce transformer layers

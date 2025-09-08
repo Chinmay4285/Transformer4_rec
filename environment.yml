@@ -1,0 +1,30 @@
+name: transformer4rec
+channels:
+  - conda-forge
+  - nvidia
+  - defaults
+dependencies:
+  - python=3.9
+  - pip
+  - jupyter
+  - pandas
+  - numpy
+  - scikit-learn
+  - matplotlib
+  - seaborn
+  - tqdm
+  - pyyaml
+  - cudatoolkit=11.8
+  - pip:
+    - torch>=1.12.0
+    - torchvision
+    - torchaudio
+    - transformers4rec[pytorch,nvtabular]
+    - merlin-dataloader
+    - nvtabular
+    - cudf-cu11
+    - cupy-cuda11x
+    - datasets
+    - wandb
+    - tensorboard
+    - plotly
